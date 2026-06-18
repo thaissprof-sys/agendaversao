@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>agenda-interativa-notion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+      --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2rem);
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+      --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
+      --space-12: 3rem; --radius-sm: 0.375rem; --radius-md: 0.75rem; --radius-lg: 1rem;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.06); --shadow-md: 0 10px 30px rgba(0,0,0,.08);
+      --color-bg: #f7f6f2; --color-surface: #fbfbf9; --color-surface-2: #f1efe9; --color-border: #d8d4cc;
+      --color-text: #26231d; --color-text-muted: #706d67; --color-primary: #01696f; --color-primary-hover: #0c4e54;
+      --color-primary-soft: #dceceb; --color-success: #437a22; --color-danger: #a13544; --color-warning: #b07a00;
+      --font-body: 'Inter', system-ui, sans-serif;
+    }
+    [data-theme="dark"] {
+      --color-bg: #171614; --color-surface: #1d1c1a; --color-surface-2: #252320; --color-border: #3b3936;
+      --color-text: #ece8df; --color-text-muted: #b1aca2; --color-primary: #58a4ad; --color-primary-hover: #79bac2;
+      --color-primary-soft: #233436; --color-success: #80bf5f; --color-danger: #eb7e92; --color-warning: #f0bd4f;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.2); --shadow-md: 0 10px 30px rgba(0,0,0,.28);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      color: var(--color-text);
+      background: linear-gradient(180deg, var(--color-bg), var(--color-surface-2));
+      min-height: 100vh;
+      padding: var(--space-4);
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; }
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      gap: var(--space-4);
+    }
+    .card {
+      background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+      border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      backdrop-filter: blur(8px);
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-5);
+    }
+    .brand {
+      display: flex;
+      gap: var(--space-3);
+      align-items: center;
+    }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 55%, white));
+      color: white;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand h1 { font-size: var(--text-xl); line-height: 1.1; }
+    .brand p, .muted { color: var(--color-text-muted); font-size: var(--text-sm); }
+    .actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+    .btn {
+      min-height: 44px; padding: 0 var(--space-4); border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+      gap: var(--space-2); transition: .18s ease;
+    }
+    .btn-primary { background: var(--color-primary); color: #fff; }
+    .btn-primary:hover { background: var(--color-primary-hover); }
+    .btn-secondary {
+      background: var(--color-surface-2);
+      border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+    }
+    .grid { display: grid; grid-template-columns: 330px 1fr; gap: var(--space-4); }
+    .panel { padding: var(--space-5); }
+    .panel h2 { font-size: var(--text-lg); margin-bottom: var(--space-4); }
+    .form-grid { display: grid; gap: var(--space-3); }
+    label { display: grid; gap: 0.35rem; font-size: var(--text-sm); font-weight: 600; }
+    input, select, textarea {
+      width: 100%; min-height: 44px; border-radius: var(--radius-md); border: 1px solid var(--color-border);
+      background: var(--color-surface); padding: 0.85rem 0.95rem; outline: none;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+    .chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+    .chip {
+      padding: 0.4rem 0.75rem; border-radius: 999px; font-size: var(--text-xs); font-weight: 700;
+      background: var(--color-primary-soft); color: var(--color-primary);
+    }
+    .summary {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3);
+    }
+    .stat { padding: var(--space-4); }
+    .stat strong { display: block; font-size: var(--text-xl); margin-top: .35rem; }
+    .calendar-head {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4);
+    }
+    .calendar {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2);
+    }
+    .weekday, .day {
+      border-radius: var(--radius-md);
+      padding: var(--space-2);
+      min-height: 90px;
+    }
+    .weekday {
+      min-height: auto; text-align: center; font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted);
+      background: transparent;
+    }
+    .day {
+      background: var(--color-surface);
+      border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+      display: flex; flex-direction: column; gap: .45rem;
+      cursor: pointer;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .day:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .day.other-month { opacity: .45; }
+    .day.today { border-color: var(--color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 18%, transparent); }
+    .day.selected { background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface)); border-color: var(--color-primary); }
+    .day-number { font-size: var(--text-sm); font-weight: 700; }
+    .day-events { display: grid; gap: 0.3rem; }
+    .event-pill {
+      font-size: 0.76rem; line-height: 1.25; padding: .26rem .45rem; border-radius: .55rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      background: var(--color-primary-soft); color: var(--color-primary);
+    }
+    .event-pill.alta { background: color-mix(in srgb, var(--color-danger) 18%, transparent); color: var(--color-danger); }
+    .event-pill.media { background: color-mix(in srgb, var(--color-warning) 22%, transparent); color: var(--color-warning); }
+    .event-pill.baixa { background: color-mix(in srgb, var(--color-success) 20%, transparent); color: var(--color-success); }
+    .agenda-list { display: grid; gap: var(--space-3); }
+    .agenda-item {
+      padding: var(--space-4);
+      border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+      border-radius: var(--radius-md);
+      display: grid; gap: .45rem;
+      background: var(--color-surface);
+    }
+    .agenda-item header { display: flex; justify-content: space-between; gap: var(--space-2); align-items: start; }
+    .agenda-item h3 { font-size: var(--text-base); }
+    .badge { font-size: var(--text-xs); padding: .3rem .55rem; border-radius: 999px; font-weight: 700; }
+    .badge.alta { background: color-mix(in srgb, var(--color-danger) 18%, transparent); color: var(--color-danger); }
+    .badge.media { background: color-mix(in srgb, var(--color-warning) 22%, transparent); color: var(--color-warning); }
+    .badge.baixa { background: color-mix(in srgb, var(--color-success) 20%, transparent); color: var(--color-success); }
+    .empty {
+      padding: var(--space-6);
+      border: 1px dashed color-mix(in srgb, var(--color-text) 16%, transparent);
+      border-radius: var(--radius-md);
+      text-align: center;
+      color: var(--color-text-muted);
+    }
+    .inline-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+    .mini { font-size: var(--text-xs); }
+    @media (max-width: 900px) {
+      .grid, .summary { grid-template-columns: 1fr; }
+      .calendar { gap: 0.4rem; }
+      .day { min-height: 78px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="card topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="5" width="16" height="15" rx="3" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 3V7M16 3V7M4 10H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Agenda interativa</h1>
+          <p>Modelo em HTML para embed no Notion, com calendário, tarefas e lembretes.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-secondary" type="button" data-theme-toggle aria-label="Alternar tema">🌙 Tema</button>
+        <button class="btn btn-secondary" type="button" id="exportarBtn">Exportar JSON</button>
+        <button class="btn btn-primary" type="button" id="limparBtn">Limpar agenda</button>
+      </div>
+    </section>
+
+    <section class="summary">
+      <article class="card stat"><span class="muted">Total de compromissos</span><strong id="totalEventos">0</strong></article>
+      <article class="card stat"><span class="muted">Hoje</span><strong id="eventosHoje">0</strong></article>
+      <article class="card stat"><span class="muted">Pendentes</span><strong id="pendentes">0</strong></article>
+      <article class="card stat"><span class="muted">Concluídos</span><strong id="concluidos">0</strong></article>
+    </section>
+
+    <section class="grid">
+      <aside class="card panel">
+        <h2>Novo compromisso</h2>
+        <form id="eventoForm" class="form-grid">
+          <label>Título
+            <input type="text" id="titulo" placeholder="Ex.: Reunião pedagógica" required>
+          </label>
+          <label>Data
+            <input type="date" id="data" required>
+          </label>
+          <label>Hora
+            <input type="time" id="hora" required>
+          </label>
+          <label>Categoria
+            <select id="categoria">
+              <option>Aula</option>
+              <option>Reunião</option>
+              <option>Pessoal</option>
+              <option>Estudo</option>
+              <option>Entrega</option>
+            </select>
+          </label>
+          <label>Prioridade
+            <select id="prioridade">
+              <option value="alta">Alta</option>
+              <option value="media" selected>Média</option>
+              <option value="baixa">Baixa</option>
+            </select>
+          </label>
+          <label>Observações
+            <textarea id="descricao" placeholder="Detalhes, links ou lembretes..."></textarea>
+          </label>
+          <button class="btn btn-primary" type="submit">Adicionar compromisso</button>
+        </form>
+      </aside>
+
+      <main class="card panel">
+        <div class="calendar-head">
+          <div>
+            <p class="muted mini">Visualização mensal</p>
+            <h2 id="mesAtual">Mês</h2>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-secondary" type="button" id="anteriorBtn">← Anterior</button>
+            <button class="btn btn-secondary" type="button" id="hojeBtn">Hoje</button>
+            <button class="btn btn-secondary" type="button" id="proximoBtn">Próximo →</button>
+          </div>
+        </div>
+        <div class="chips" style="margin-bottom: 1rem;">
+          <span class="chip">Clique em um dia para filtrar</span>
+          <span class="chip">Os dados ficam só na sessão atual</span>
+        </div>
+        <div class="calendar" id="calendar"></div>
+      </main>
+    </section>
+
+    <section class="card panel">
+      <div class="calendar-head">
+        <div>
+          <p class="muted mini">Lista do dia selecionado</p>
+          <h2 id="tituloLista">Compromissos</h2>
+        </div>
+      </div>
+      <div id="listaEventos" class="agenda-list"></div>
+    </section>
+  </div>
+
+  <script>
+    const state = {
+      events: [
+        { id: crypto.randomUUID(), title: 'Planejar aula de História', date: hojeISO(), time: '08:00', category: 'Aula', priority: 'alta', description: 'Separar slides e atividade.' , done: false},
+        { id: crypto.randomUUID(), title: 'Conselho de classe', date: hojeISO(), time: '14:30', category: 'Reunião', priority: 'media', description: 'Levar registros da turma.', done: false},
+        { id: crypto.randomUUID(), title: 'Leitura de artigos', date: addDaysISO(2), time: '19:00', category: 'Estudo', priority: 'baixa', description: 'Revisar referências.', done: true}
+      ],
+      currentDate: new Date(),
+      selectedDate: hojeISO(),
+      theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    };
+
+    const calendar = document.getElementById('calendar');
+    const mesAtual = document.getElementById('mesAtual');
+    const listaEventos = document.getElementById('listaEventos');
+    const tituloLista = document.getElementById('tituloLista');
+    const totalEventos = document.getElementById('totalEventos');
+    const eventosHoje = document.getElementById('eventosHoje');
+    const pendentes = document.getElementById('pendentes');
+    const concluidos = document.getElementById('concluidos');
+    const form = document.getElementById('eventoForm');
+    const dataInput = document.getElementById('data');
+    const themeBtn = document.querySelector('[data-theme-toggle]');
+
+    document.documentElement.setAttribute('data-theme', state.theme);
+    atualizarBotaoTema();
+    dataInput.value = state.selectedDate;
+
+    themeBtn.addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      atualizarBotaoTema();
+    });
+
+    document.getElementById('anteriorBtn').addEventListener('click', () => mudarMes(-1));
+    document.getElementById('proximoBtn').addEventListener('click', () => mudarMes(1));
+    document.getElementById('hojeBtn').addEventListener('click', () => {
+      state.currentDate = new Date();
+      state.selectedDate = hojeISO();
+      render();
+    });
+
+    document.getElementById('limparBtn').addEventListener('click', () => {
+      if (confirm('Deseja apagar todos os compromissos desta sessão?')) {
+        state.events = [];
+        render();
+      }
+    });
+
+    document.getElementById('exportarBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.events, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'agenda-interativa.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const novoEvento = {
+        id: crypto.randomUUID(),
+        title: document.getElementById('titulo').value.trim(),
+        date: document.getElementById('data').value,
+        time: document.getElementById('hora').value,
+        category: document.getElementById('categoria').value,
+        priority: document.getElementById('prioridade').value,
+        description: document.getElementById('descricao').value.trim(),
+        done: false
+      };
+      if (!novoEvento.title || !novoEvento.date || !novoEvento.time) return;
+      state.events.push(novoEvento);
+      state.selectedDate = novoEvento.date;
+      state.currentDate = new Date(novoEvento.date + 'T12:00:00');
+      form.reset();
+      dataInput.value = state.selectedDate;
+      document.getElementById('prioridade').value = 'media';
+      render();
+    });
+
+    function mudarMes(delta) {
+      state.currentDate = new Date(state.currentDate.getFullYear(), state.currentDate.getMonth() + delta, 1);
+      renderCalendar();
+    }
+
+    function render() {
+      renderCalendar();
+      renderList();
+      renderStats();
+    }
+
+    function renderCalendar() {
+      calendar.innerHTML = '';
+      const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+      weekdays.forEach(day => {
+        const el = document.createElement('div');
+        el.className = 'weekday';
+        el.textContent = day;
+        calendar.appendChild(el);
+      });
+
+      const year = state.currentDate.getFullYear();
+      const month = state.currentDate.getMonth();
+      mesAtual.textContent = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date(year, month, 1));
+
+      const firstDay = new Date(year, month, 1);
+      const startDay = firstDay.getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const prevMonthDays = new Date(year, month, 0).getDate();
+      const totalCells = Math.ceil((startDay + daysInMonth) / 7) * 7;
+
+      for (let i = 0; i < totalCells; i++) {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'day';
+        let dayNumber, dateObj, otherMonth = false;
+
+        if (i < startDay) {
+          dayNumber = prevMonthDays - startDay + i + 1;
+          dateObj = new Date(year, month - 1, dayNumber);
+          otherMonth = true;
+        } else if (i >= startDay + daysInMonth) {
+          dayNumber = i - (startDay + daysInMonth) + 1;
+          dateObj = new Date(year, month + 1, dayNumber);
+          otherMonth = true;
+        } else {
+          dayNumber = i - startDay + 1;
+          dateObj = new Date(year, month, dayNumber);
+        }
+
+        const iso = toISO(dateObj);
+        const eventosDoDia = state.events
+          .filter(event => event.date === iso)
+          .sort((a, b) => a.time.localeCompare(b.time));
+
+        if (otherMonth) cell.classList.add('other-month');
+        if (iso === hojeISO()) cell.classList.add('today');
+        if (iso === state.selectedDate) cell.classList.add('selected');
+
+        cell.innerHTML = `
+          <div class="day-number">${dayNumber}</div>
+          <div class="day-events">
+            ${eventosDoDia.slice(0, 3).map(event => `<span class="event-pill ${event.priority}">${event.time} · ${escapeHtml(event.title)}</span>`).join('')}
+            ${eventosDoDia.length > 3 ? `<span class="event-pill">+${eventosDoDia.length - 3} mais</span>` : ''}
+          </div>
+        `;
+
+        cell.addEventListener('click', () => {
+          state.selectedDate = iso;
+          if (otherMonth) state.currentDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), 1);
+          render();
+        });
+
+        calendar.appendChild(cell);
+      }
+    }
+
+    function renderList() {
+      const eventos = state.events
+        .filter(event => event.date === state.selectedDate)
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      tituloLista.textContent = `Compromissos de ${formatDate(state.selectedDate)}`;
+      listaEventos.innerHTML = '';
+
+      if (!eventos.length) {
+        listaEventos.innerHTML = '<div class="empty">Nenhum compromisso neste dia.</div>';
+        return;
+      }
+
+      eventos.forEach(event => {
+        const item = document.createElement('article');
+        item.className = 'agenda-item';
+        item.innerHTML = `
+          <header>
+            <div>
+              <h3>${escapeHtml(event.title)}</h3>
+              <p class="muted">${event.time} · ${escapeHtml(event.category)}</p>
+            </div>
+            <span class="badge ${event.priority}">${capitalize(event.priority)}</span>
+          </header>
+          <p>${event.description ? escapeHtml(event.description) : '<span class="muted">Sem observações.</span>'}</p>
+          <div class="inline-actions">
+            <button class="btn btn-secondary mini" type="button" data-toggle="${event.id}">${event.done ? 'Marcar como pendente' : 'Concluir'}</button>
+            <button class="btn btn-secondary mini" type="button" data-delete="${event.id}">Excluir</button>
+          </div>
+        `;
+        listaEventos.appendChild(item);
+      });
+
+      listaEventos.querySelectorAll('[data-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const event = state.events.find(item => item.id === btn.dataset.toggle);
+          event.done = !event.done;
+          render();
+        });
+      });
+      listaEventos.querySelectorAll('[data-delete]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.events = state.events.filter(item => item.id !== btn.dataset.delete);
+          render();
+        });
+      });
+    }
+
+    function renderStats() {
+      const today = hojeISO();
+      totalEventos.textContent = state.events.length;
+      eventosHoje.textContent = state.events.filter(e => e.date === today).length;
+      pendentes.textContent = state.events.filter(e => !e.done).length;
+      concluidos.textContent = state.events.filter(e => e.done).length;
+    }
+
+    function atualizarBotaoTema() {
+      themeBtn.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️ Tema' : '🌙 Tema';
+    }
+
+    function formatDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d, 12));
+    }
+    function toISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    function hojeISO() { return toISO(new Date()); }
+    function addDaysISO(days) { const d = new Date(); d.setDate(d.getDate() + days); return toISO(d); }
+    function capitalize(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
+    function escapeHtml(text) {
+      return text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    render();
+  </script>
+</body>
+</html>
